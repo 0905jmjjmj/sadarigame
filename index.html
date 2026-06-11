@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>사다리타기</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', 'Apple SD Gothic Neo', sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 30px 20px;
+      color: #fff;
+    }
+
+    h1 {
+      font-size: 2.4rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+      background: linear-gradient(90deg, #e94560, #f5a623);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+    }
+
+    .subtitle { font-size: 0.9rem; color: #aaa; margin-bottom: 30px; }
+
+    .setup-panel {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 20px;
+      padding: 28px 32px;
+      width: 100%;
+      max-width: 700px;
+      margin-bottom: 24px;
+    }
+
+    .setup-panel h2 { font-size: 1rem; color: #ccc; margin-bottom: 16px; }
+
+    .name-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .name-input {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: #fff;
+      font-size: 0.95rem;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .name-input::placeholder { color: rgba(255,255,255,0.3); }
+    .name-input:focus { border-color: #e94560; }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .result-input {
+      background: rgba(245,166,35,0.1);
+      border: 1px solid rgba(245,166,35,0.35);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: #f5a623;
+      font-size: 0.95rem;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .result-input::placeholder { color: rgba(245,166,35,0.35); }
+    .result-input:focus { border-color: #f5a623; }
+
+    .count-control {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .count-control label { font-size: 0.9rem; color: #bbb; }
+    .count-btn {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 1.2rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .count-btn:hover { background: rgba(255,255,255,0.18); }
+    #count-display {
+      font-size: 1.2rem;
+      font-weight: 700;
+      min-width: 28px;
+      text-align: center;
+    }
+
+    .btn-row { display: flex; gap: 12px; flex-wrap: wrap; }
+
+    .btn {
+      padding: 12px 28px;
+      border-radius: 12px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn:active { transform: translateY(0); opacity: 0.85; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #e94560, #c0392b);
+      color: #fff;
+    }
+    .btn-secondary {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+    }
+    .btn-reveal {
+      background: linear-gradient(135deg, #f5a623, #e67e22);
+      color: #fff;
+    }
+
+    /* canvas area */
+    .game-area {
+      width: 100%;
+      max-width: 900px;
+      display: none;
+    }
+
+    .canvas-wrap {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 20px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    canvas { display: block; width: 100%; }
+
+    .result-reveal-panel {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 20px;
+      padding: 24px 28px;
+      display: none;
+    }
+
+    .result-reveal-panel h2 { font-size: 1rem; color: #ccc; margin-bottom: 16px; }
+
+    .result-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+    }
+
+    .result-card {
+      border-radius: 14px;
+      padding: 16px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.15);
+      position: relative;
+      overflow: hidden;
+    }
+    .result-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+    .result-card .person { font-size: 1rem; font-weight: 700; margin-bottom: 6px; }
+    .result-card .answer {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #f5a623;
+      opacity: 0;
+      transform: scale(0.6);
+      transition: opacity 0.4s, transform 0.4s;
+    }
+    .result-card.revealed .answer { opacity: 1; transform: scale(1); }
+    .result-card .tap-hint { font-size: 0.72rem; color: rgba(255,255,255,0.35); margin-top: 4px; }
+    .result-card.revealed .tap-hint { display: none; }
+
+    .btn-all-reveal {
+      display: block;
+      margin: 16px auto 0;
+      padding: 11px 32px;
+      background: linear-gradient(135deg, #9b59b6, #6c3483);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .btn-all-reveal:hover { transform: translateY(-2px); }
+
+    .path-highlight { animation: pulse 0.6s ease; }
+    @keyframes pulse {
+      0%   { opacity: 0; }
+      50%  { opacity: 1; }
+      100% { opacity: 1; }
+    }
+
+    @media (max-width: 500px) {
+      h1 { font-size: 1.8rem; }
+      .setup-panel { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+
+<h1>🪜 사다리타기</h1>
+<p class="subtitle">참가자와 결과를 입력하고 사다리를 돌려보세요!</p>
+
+<!-- 설정 패널 -->
+<div class="setup-panel" id="setup-panel">
+  <div class="count-control">
+    <label>참가자 수</label>
+    <button class="count-btn" id="btn-minus">−</button>
+    <span id="count-display">4</span>
+    <button class="count-btn" id="btn-plus">+</button>
+  </div>
+
+  <h2>👥 참가자 이름</h2>
+  <div class="name-grid" id="name-grid"></div>
+
+  <h2 style="margin-top:20px;">🎁 결과 항목</h2>
+  <div class="result-grid" id="result-grid"></div>
+
+  <div class="btn-row" style="margin-top:22px;">
+    <button class="btn btn-primary" id="btn-start">사다리 생성!</button>
+    <button class="btn btn-secondary" id="btn-random-names">랜덤 이름</button>
+  </div>
+</div>
+
+<!-- 게임 캔버스 -->
+<div class="game-area" id="game-area">
+  <div class="canvas-wrap">
+    <canvas id="ladder-canvas"></canvas>
+  </div>
+
+  <div class="btn-row" style="justify-content:center; margin-bottom:20px;">
+    <button class="btn btn-reveal" id="btn-show-all">✨ 전체 경로 보기</button>
+    <button class="btn btn-secondary" id="btn-reset">다시 설정</button>
+  </div>
+
+  <!-- 결과 카드 -->
+  <div class="result-reveal-panel" id="result-reveal-panel">
+    <h2>🎉 결과 확인 (카드를 클릭하면 결과가 공개됩니다)</h2>
+    <div class="result-cards" id="result-cards"></div>
+    <button class="btn-all-reveal" id="btn-all-reveal">모두 공개</button>
+  </div>
+</div>
+
+<script>
+const MIN_PLAYERS = 2, MAX_PLAYERS = 8;
+let playerCount = 4;
+let ladderData = null; // { rungs, paths }
+
+const randomNamePool = ['철수','영희','민준','서연','지훈','수진','태양','은지','하준','나연','도현','소희','현우','지아','민혁','예린'];
+
+function buildInputs() {
+  const ng = document.getElementById('name-grid');
+  const rg = document.getElementById('result-grid');
+  const prevNames = [...ng.querySelectorAll('input')].map(i => i.value);
+  const prevResults = [...rg.querySelectorAll('input')].map(i => i.value);
+  ng.innerHTML = '';
+  rg.innerHTML = '';
+  for (let i = 0; i < playerCount; i++) {
+    const ni = document.createElement('input');
+    ni.className = 'name-input';
+    ni.placeholder = `참가자 ${i+1}`;
+    ni.value = prevNames[i] || '';
+    ni.maxLength = 6;
+    ng.appendChild(ni);
+
+    const ri = document.createElement('input');
+    ri.className = 'result-input';
+    ri.placeholder = `결과 ${i+1}`;
+    ri.value = prevResults[i] || '';
+    ri.maxLength = 8;
+    rg.appendChild(ri);
+  }
+}
+
+document.getElementById('btn-minus').onclick = () => {
+  if (playerCount > MIN_PLAYERS) { playerCount--; document.getElementById('count-display').textContent = playerCount; buildInputs(); }
+};
+document.getElementById('btn-plus').onclick = () => {
+  if (playerCount < MAX_PLAYERS) { playerCount++; document.getElementById('count-display').textContent = playerCount; buildInputs(); }
+};
+
+document.getElementById('btn-random-names').onclick = () => {
+  const shuffled = [...randomNamePool].sort(() => Math.random() - 0.5);
+  [...document.querySelectorAll('.name-input')].forEach((inp, i) => inp.value = shuffled[i]);
+};
+
+// ─── Ladder Logic ───────────────────────────────────────────────
+function generateLadder(n) {
+  const ROWS = 8 + Math.floor(n * 1.5);
+  const rungs = []; // each rung: { row, col } means horizontal bar between col and col+1
+
+  for (let row = 0; row < ROWS; row++) {
+    let col = 0;
+    while (col < n - 1) {
+      if (Math.random() < 0.38) {
+        // ensure no adjacent rungs in same row
+        rungs.push({ row, col });
+        col += 2;
+      } else {
+        col++;
+      }
+    }
+  }
+  // compute paths
+  const paths = [];
+  for (let start = 0; start < n; start++) {
+    const path = [{ row: -1, col: start }];
+    let cur = start;
+    for (let row = 0; row < ROWS; row++) {
+      // check if rung to the right
+      const right = rungs.find(r => r.row === row && r.col === cur);
+      const left  = rungs.find(r => r.row === row && r.col === cur - 1);
+      if (right) {
+        path.push({ row, col: cur, dir: 'right' });
+        cur++;
+      } else if (left) {
+        path.push({ row, col: cur, dir: 'left' });
+        cur--;
+      } else {
+        path.push({ row, col: cur, dir: 'down' });
+      }
+    }
+    path.push({ row: ROWS, col: cur });
+    paths.push(path);
+  }
+  return { rungs, paths, rows: ROWS };
+}
+
+// ─── Canvas Drawing ─────────────────────────────────────────────
+const PADDING = { top: 60, bottom: 60, left: 30, right: 30 };
+const V_GAP = 44;
+
+function getLayout(n, rows) {
+  const W = Math.max(400, n * 90 + PADDING.left + PADDING.right);
+  const H = rows * V_GAP + PADDING.top + PADDING.bottom;
+  const colW = (W - PADDING.left - PADDING.right) / (n - 1);
+  return { W, H, colW };
+}
+
+function colX(col, layout) {
+  return PADDING.left + col * layout.colW;
+}
+function rowY(row, rows) {
+  return PADDING.top + row * V_GAP + V_GAP / 2;
+}
+
+let names = [], results = [], highlighted = null;
+
+function drawLadder(highlightIdx) {
+  const canvas = document.getElementById('ladder-canvas');
+  const { rungs, paths, rows } = ladderData;
+  const n = names.length;
+  const layout = getLayout(n, rows);
+  canvas.width = layout.W;
+  canvas.height = layout.H;
+
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, layout.W, layout.H);
+
+  // dark bg
+  ctx.fillStyle = '#0d1b2a';
+  ctx.fillRect(0, 0, layout.W, layout.H);
+
+  // vertical lines
+  for (let c = 0; c < n; c++) {
+    const x = colX(c, layout);
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x, PADDING.top);
+    ctx.lineTo(x, layout.H - PADDING.bottom);
+    ctx.stroke();
+  }
+
+  // rungs
+  rungs.forEach(({ row, col }) => {
+    const x1 = colX(col, layout);
+    const x2 = colX(col + 1, layout);
+    const y  = rowY(row, rows);
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x1, y);
+    ctx.lineTo(x2, y);
+    ctx.stroke();
+  });
+
+  // highlight path
+  if (highlightIdx !== null && highlightIdx !== undefined) {
+    const path = paths[highlightIdx];
+    const color = `hsl(${highlightIdx * (360 / n)}, 90%, 65%)`;
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 5;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+
+    for (let i = 0; i < path.length - 1; i++) {
+      const p = path[i];
+      const q = path[i + 1];
+
+      if (p.row === -1) {
+        ctx.moveTo(colX(p.col, layout), PADDING.top);
+        ctx.lineTo(colX(p.col, layout), rowY(q.row, rows));
+      } else if (q.row === rows) {
+        ctx.lineTo(colX(q.col, layout), layout.H - PADDING.bottom);
+      } else if (p.dir === 'right') {
+        ctx.lineTo(colX(p.col, layout), rowY(p.row, rows));
+        ctx.lineTo(colX(p.col + 1, layout), rowY(p.row, rows));
+        ctx.lineTo(colX(q.col, layout), rowY(q.row, rows));
+      } else if (p.dir === 'left') {
+        ctx.lineTo(colX(p.col, layout), rowY(p.row, rows));
+        ctx.lineTo(colX(p.col - 1, layout), rowY(p.row, rows));
+        ctx.lineTo(colX(q.col, layout), rowY(q.row, rows));
+      } else {
+        ctx.lineTo(colX(q.col, layout), rowY(q.row, rows));
+      }
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  // participant name labels (top)
+  for (let c = 0; c < n; c++) {
+    const x = colX(c, layout);
+    const isHL = c === highlightIdx;
+    const color = isHL ? `hsl(${c * (360/n)}, 90%, 65%)` : '#fff';
+
+    ctx.fillStyle = isHL ? color : 'rgba(255,255,255,0.15)';
+    roundRect(ctx, x - 34, 8, 68, 34, 10);
+    ctx.fill();
+
+    ctx.fillStyle = isHL ? '#000' : '#fff';
+    ctx.font = `bold ${isHL ? 15 : 13}px 'Apple SD Gothic Neo', sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(names[c] || `P${c+1}`, x, 25);
+  }
+
+  // result labels (bottom)
+  for (let c = 0; c < n; c++) {
+    const destCol = paths[c][paths[c].length - 1].col;
+    const x = colX(destCol, layout);
+    const isHL = c === highlightIdx;
+
+    ctx.fillStyle = isHL ? `hsl(${c*(360/n)},85%,60%)` : 'rgba(245,166,35,0.18)';
+    roundRect(ctx, x - 38, layout.H - PADDING.bottom + 8, 76, 34, 10);
+    ctx.fill();
+
+    ctx.fillStyle = isHL ? '#000' : '#f5a623';
+    ctx.font = `bold ${isHL ? 14 : 12}px 'Apple SD Gothic Neo', sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(results[destCol] || `결과${destCol+1}`, x, layout.H - PADDING.bottom + 25);
+  }
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+// ─── Canvas click ────────────────────────────────────────────────
+document.getElementById('ladder-canvas').addEventListener('click', function(e) {
+  if (!ladderData) return;
+  const canvas = this;
+  const rect   = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const mx = (e.clientX - rect.left) * scaleX;
+  const my = (e.clientY - rect.top)  * scaleX;
+
+  const n = names.length;
+  const layout = getLayout(n, ladderData.rows);
+
+  // check top label click
+  for (let c = 0; c < n; c++) {
+    const x = colX(c, layout);
+    if (mx >= x-34 && mx <= x+34 && my >= 8 && my <= 42) {
+      highlighted = highlighted === c ? null : c;
+      drawLadder(highlighted);
+      buildResultCards(highlighted);
+      return;
+    }
+  }
+  highlighted = null;
+  drawLadder(null);
+  buildResultCards(null);
+});
+
+// ─── Result cards ────────────────────────────────────────────────
+function buildResultCards(focusIdx) {
+  const panel = document.getElementById('result-reveal-panel');
+  const container = document.getElementById('result-cards');
+  container.innerHTML = '';
+  panel.style.display = 'block';
+
+  names.forEach((name, i) => {
+    const destCol = ladderData.paths[i][ladderData.paths[i].length - 1].col;
+    const resultVal = results[destCol] || `결과${destCol+1}`;
+    const card = document.createElement('div');
+    card.className = 'result-card' + (focusIdx === i ? ' revealed' : '');
+    card.innerHTML = `<div class="person">${name || `참가자${i+1}`}</div>
+      <div class="answer">${resultVal}</div>
+      <div class="tap-hint">클릭해서 확인</div>`;
+    card.onclick = () => {
+      card.classList.toggle('revealed');
+      highlighted = i;
+      drawLadder(i);
+    };
+    container.appendChild(card);
+  });
+}
+
+document.getElementById('btn-all-reveal').onclick = () => {
+  document.querySelectorAll('.result-card').forEach(c => c.classList.add('revealed'));
+  highlighted = null;
+  drawLadder(null);
+};
+
+document.getElementById('btn-show-all').onclick = () => {
+  if (!ladderData) return;
+  // animate paths one by one
+  let idx = 0;
+  function next() {
+    if (idx >= names.length) {
+      drawLadder(null);
+      buildResultCards(null);
+      document.querySelectorAll('.result-card').forEach(c => c.classList.add('revealed'));
+      return;
+    }
+    drawLadder(idx);
+    buildResultCards(idx);
+    idx++;
+    setTimeout(next, 600);
+  }
+  next();
+};
+
+// ─── Start ───────────────────────────────────────────────────────
+document.getElementById('btn-start').onclick = () => {
+  names   = [...document.querySelectorAll('.name-input')].map(i => i.value.trim() || i.placeholder);
+  results = [...document.querySelectorAll('.result-input')].map(i => i.value.trim() || i.placeholder);
+
+  ladderData = generateLadder(playerCount);
+
+  document.getElementById('setup-panel').style.display = 'none';
+  document.getElementById('game-area').style.display = 'block';
+  document.getElementById('result-reveal-panel').style.display = 'none';
+
+  highlighted = null;
+  drawLadder(null);
+  buildResultCards(null);
+};
+
+document.getElementById('btn-reset').onclick = () => {
+  document.getElementById('setup-panel').style.display = 'block';
+  document.getElementById('game-area').style.display = 'none';
+  ladderData = null;
+};
+
+// init
+buildInputs();
+</script>
+</body>
+</html>
